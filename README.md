@@ -7,8 +7,8 @@ to it (and install any optional library dependencies). Currently these versions
 are supported:
 
 * Rust stable: `stable` (`ghcr.io/tweedegolf/rust-dev:stable`)
-* Rust 1.91: `1.91`, `latest` (`ghcr.io/tweedegolf/rust-dev:1.91`)
-* Rust 1.90: `1.90` (`ghcr.io/tweedegolf/rust-dev:1.90`)
+* Rust 1.100: `1.100`, `latest` (`ghcr.io/tweedegolf/rust-dev:1.100`)
+* Rust 1.99: `1.99` (`ghcr.io/tweedegolf/rust-dev:1.99`)
 * Rust beta: `beta` (`ghcr.io/tweedegolf/rust-dev:beta`)
 * Rust nightly: `nightly` (`ghcr.io/tweedegolf/rust-dev:nightly`)
 

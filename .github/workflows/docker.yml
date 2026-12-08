@@ -4,40 +4,6 @@ on:
   workflow_call:
 
 jobs:
-  prebuild-diesel:
-    strategy:
-      matrix:
-        include:
-          - rust_arch: aarch64-unknown-linux-musl
-            docker_arch: arm64
-          - rust_arch: x86_64-unknown-linux-musl
-            docker_arch: amd64
-    runs-on: ubuntu-latest
-    steps:
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
-        with:
-          toolchain: stable
-
-      - name: Install development tools
-        uses: taiki-e/install-action@64c5c20c872907b6f7cd50994ac189e7274160f2 # v2.68.26
-        with:
-          tool: cargo-clone,cross
-
-      - name: Download and build diesel_cli
-        run: |
-          cargo clone diesel_cli
-          cd diesel_cli
-          cross build --release --target ${{ matrix.rust_arch }} --no-default-features --features "postgres-bundled, sqlite-bundled"
-          mv target/${{ matrix.rust_arch }}/release/diesel target/diesel.${{ matrix.docker_arch }}
-
-      - name: Upload artifacts
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
-        with:
-          name: artifact-diesel-${{ matrix.rust_arch }}
-          path: diesel_cli/target/diesel.${{ matrix.docker_arch }}
-          if-no-files-found: error
-
   prebuild-sqlx:
     strategy:
       matrix:
@@ -49,12 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
 
       - name: Install development tools
-        uses: taiki-e/install-action@64c5c20c872907b6f7cd50994ac189e7274160f2 # v2.68.26
+        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         with:
           tool: cargo-clone,cross
 
@@ -67,7 +33,7 @@ jobs:
           mv target/${{ matrix.rust_arch }}/release/cargo-sqlx target/cargo-sqlx.${{ matrix.docker_arch }}
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: artifact-sqlx-cli-${{ matrix.rust_arch }}
           path: |
@@ -86,12 +52,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
 
       - name: Install development tools
-        uses: taiki-e/install-action@64c5c20c872907b6f7cd50994ac189e7274160f2 # v2.68.26
+        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         with:
           tool: cargo-clone,cross
 
@@ -103,7 +69,7 @@ jobs:
           mv target/${{ matrix.rust_arch }}/release/cargo-llvm-lines target/cargo-llvm-lines.${{ matrix.docker_arch }}
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: artifact-cargo-llvm-lines-${{ matrix.rust_arch }}
           path: cargo-llvm-lines/target/cargo-llvm-lines.${{ matrix.docker_arch }}
@@ -111,11 +77,10 @@ jobs:
 
   build:
     needs:
-      - prebuild-diesel
       - prebuild-cargo-llvm-lines
       - prebuild-sqlx
     env:
-      node_version: "22"
+      node_version: "26"
     strategy:
       matrix:
         include:
@@ -125,9 +90,9 @@ jobs:
             latest: false
           - version: nightly
             latest: false
-          - version: "1.91"
+          - version: "1.100"
             latest: true
-          - version: "1.90"
+          - version: "1.99"
             latest: false
     runs-on: ubuntu-latest
     steps:
@@ -147,10 +112,10 @@ jobs:
           docker-images: true
           swap-storage: true
 
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download prebuild binaries
-        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: artifact-*
           merge-multiple: true
@@ -167,18 +132,18 @@ jobs:
           # Cargo-udeps version from https://github.com/est31/cargo-udeps/releases
           # All packages use x86_64-unknown-linux-musl and aarch64-unknown-linux-musl
           build-args: |
-            RUSTUP_VERSION=1.28.2
-            RUSTUP_SHA256_AMD64=20a06e644b0d9bd2fbdbfd52d42540bdde820ea7df86e92e533c073da0cdd43c
-            RUSTUP_SHA256_ARM64=e3853c5a252fca15252d07cb23a1bdd9377a8c6f3efa01531109281ae47f841c
-            CARGO_BINSTALL_VERSION=1.15.9
-            CARGO_BINSTALL_SHA256_AMD64=4aa0d88fdf39abd7444d3475f3bf4100bc5d498a3113339990a65dd2f9e40255
-            CARGO_BINSTALL_SHA256_ARM64=6c7da9456b0a1c947e21f20bc71b23fe15ded57ffb6375f67c011cae38aad0dc
-            SCCACHE_VERSION=0.12.0
-            SCCACHE_SHA256_AMD64=b0e89ead6899224a4ba2b90e9073bf1ce036d95bab30f3dc33c1e1468bc4ad44
-            SCCACHE_SHA256_ARM64=111ddd28fb108cb3e17edb69ab62cefe1dcc97b02e5006ff9c1330f4f2e78368
-            CARGO_UDEPS_VERSION=0.1.59
-            CARGO_UDEPS_SHA256_AMD64=8da5675e785909b943e2d44859917e9b26e746d0674e6ab52a8155f7506a98c2
-            CARGO_UDEPS_SHA256_ARM64=0b0da6cd9dd39cf6670fd23f3e4e12ef76dab4ba5e5f614af05b1ddfe78e8425
+            RUSTUP_VERSION=1.29.3
+            RUSTUP_SHA256_AMD64=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+            RUSTUP_SHA256_ARM64=9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282
+            CARGO_BINSTALL_VERSION=1.29.0
+            CARGO_BINSTALL_SHA256_AMD64=c8e8f2b51819b8b58603d38419898a610b9e571182a3344afe5e728004c62609
+            CARGO_BINSTALL_SHA256_ARM64=0c68315ba8b896fdcade22d1b570466a5c0f042bf16f7ca7f45a1cec6b47157f
+            SCCACHE_VERSION=0.21.0
+            SCCACHE_SHA256_AMD64=178e37c0b0d48f8f95f72b6ea9e1f2c1327be93822dc98de36d25c851dc65c80
+            SCCACHE_SHA256_ARM64=3665b29aa28a6bf40eb13cbc559a0597822d3cf6c868015de1dacd8372266918
+            CARGO_UDEPS_VERSION=0.1.61
+            CARGO_UDEPS_SHA256_AMD64=27031ca3902390a1d793901d17ec073ac85297ab3477b13faea984e4c97de479
+            CARGO_UDEPS_SHA256_ARM64=d257553c03b36d2ee7e8028d622c80b1244fc512fabb2de058c1e0ceeb92169b
             RUST_VERSION=${{matrix.version}}
           tags: |
             ghcr.io/tweedegolf/rust-dev:${{matrix.version}}

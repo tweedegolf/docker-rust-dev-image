@@ -124,13 +124,11 @@ RUN set -eux; \
     rm -rf "/tmp/cargo-binstall-$cargo_binstall_arch.tgz"; \
     cargo binstall -V;
 
-COPY diesel.$TARGETARCH /usr/local/cargo/bin/diesel
 COPY cargo-llvm-lines.$TARGETARCH /usr/local/cargo/bin/cargo-llvm-lines
 COPY sqlx.$TARGETARCH /usr/local/cargo/bin/sqlx
 COPY cargo-sqlx.$TARGETARCH /usr/local/cargo/bin/cargo-sqlx
 
 RUN set -eux; \
-    chmod +x /usr/local/cargo/bin/diesel; \
     chmod +x /usr/local/cargo/bin/cargo-llvm-lines; \
     chmod +x /usr/local/cargo/bin/sqlx; \
     chmod +x /usr/local/cargo/bin/cargo-sqlx; \
@@ -168,7 +166,6 @@ RUN set -eux; \
     cargo bloat --version; \
     cargo outdated --version; \
     cargo audit --version; \
-    diesel --version; \
     cargo llvm-lines --version; \
     watchexec --version;
 
